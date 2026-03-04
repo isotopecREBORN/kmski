@@ -3,6 +3,8 @@ import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
+import { checkUidStatus } from "./telegram";
+import { log } from "./index";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -12,39 +14,50 @@ export async function registerRoutes(
   app.post(api.verify.check.path, async (req, res) => {
     try {
       const input = api.verify.check.input.parse(req.body);
+      const uid = input.uid;
       
-      // Basic validation: 8-9 digits
-      if (!/^\d{8,9}$/.test(input.uid)) {
+      if (!/^\d{8,9}$/.test(uid)) {
         return res.status(400).json({
-          message: "UID должен содержать 8-9 цифр без пробелов и букв",
+          message: "UID должен содержать 8-9 цифр",
           field: "uid"
         });
       }
 
-      // Check if user exists in our verified database
-      const user = await storage.getVerifiedUserByUid(input.uid);
-      
-      if (user) {
-        // UID is valid and belongs to a partner
-        res.status(200).json({
+      let user = await storage.getVerifiedUserByUid(uid);
+      if (user && user.isVerified) {
+        return res.status(200).json({
           success: true,
           message: "Успешная верификация"
         });
-      } else {
-        // UID not found
-        res.status(200).json({
+      }
+
+      const status = await checkUidStatus(uid);
+      
+      if (status.verified && status.balance >= 10) {
+        await storage.createVerifiedUser({
+          uid,
+          balance: status.balance.toString(),
+          isVerified: true,
+        });
+        
+        return res.status(200).json({
+          success: true,
+          message: "Успешная верификация"
+        });
+      } else if (!status.verified) {
+        return res.status(200).json({
           success: false,
-          message: "UID не найден или зарегистрирован не по нашей ссылке."
+          message: "Аккаунт не верифицирован или не по нашей ссылке."
+        });
+      } else {
+        return res.status(200).json({
+          success: false,
+          message: `Баланс $${status.balance}. Минимум $10.`
         });
       }
-    } catch (err) {
-      if (err instanceof z.ZodError) {
-        return res.status(400).json({
-          message: err.errors[0].message,
-          field: err.errors[0].path.join('.'),
-        });
-      }
-      res.status(500).json({ message: "Internal server error" });
+    } catch (err: any) {
+      log(`Ошибка: ${err.message}`, "api");
+      res.status(500).json({ message: "Ошибка сервера" });
     }
   });
 
