@@ -1,0 +1,483 @@
+from pyrogram import Client, filters
+from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery
+import asyncio
+import re
+import os
+import random
+import datetime
+import time
+import firebase_admin
+from firebase_admin import credentials, firestore
+
+# ────────────────────────────────────────────────
+#                НАСТРОЙКИ
+# ────────────────────────────────────────────────
+api_id = 28214167
+api_hash = '034598a392eaf62b5fe4f65d30f75d6a'
+user_phone_number = '+998885673336'
+bot_token = '7597501874:AAGe5h9GlUwfWgX--xwGcJJSCKmS-A82DPQ'
+admin_ids = [5108542147, 397654663]
+recipient_username = "@AffiliatePocketBot"
+private_group_id = -1003550532232
+
+# Firebase
+cred = credentials.Certificate("pocketoption-eb49b-firebase-adminsdk-4u3gw-534ec867d0.json")
+firebase_admin.initialize_app(cred)
+db = firestore.client()
+
+# Глобальная ссылка (будет перезаписана из firebase при старте)
+REGISTRATION_LINK = "https://u2.shortink.io/register?utm_campaign=5982&utm_source=affiliate&utm_medium=sr&a=xWoVsrBgDIPDkj&ac=rabotaet"
+
+# ────────────────────────────────────────────────
+#               PREMIUM EMOJI IDs
+# ────────────────────────────────────────────────
+PREMIUM_EMOJI = {
+    'robot': 5416028144794617466,  # 🤖 Авто-робот 24/7
+    'target': 5413391520206169048,  # 🎯 Сигналы
+    'fire_vip': 5424972470023104089,  # 🔥 VIP-чат / места тают
+    'skull_churka': 5462902520215002477,  # 💀 CHURKA НА РЫНКЕ 💎
+    'lightning_vip': 5364332788843556423,  # ⚡️ CHURKA НА РЫНКЕ VIIP ⚡️
+    'blood_uid': 5463258057607760727,  # 🩸 Кидай свой UID
+    'stop_link': 5208460673255743317,  # ⛔️ НЕ ПО НАШЕЙ ССЫЛКЕ
+    'blood_check': 5215186239853964761,  # 🩸 Пробиваем твой UID
+    'blood_welcome': 5462928539126874284,  # 🩸 ДОБРО ПОЖАЛОВАТЬ
+    'money': 5260270009048906733,  # 💸 МАЛО БАБЛА
+    'cross': 5215642288071387368,  # ❌ Этот UID уже занят
+    'diamond': 5462902520215002477  # 💎 алмаз
+}
+
+# ────────────────────────────────────────────────
+#               КЛИЕНТЫ
+# ────────────────────────────────────────────────
+user_app = Client("my_account", api_id=api_id, api_hash=api_hash, phone_number=user_phone_number)
+bot_app = Client("my_bot", api_id=api_id, api_hash=api_hash, bot_token=bot_token)
+
+# ────────────────────────────────────────────────
+#               КНОПКИ — БРУТАЛЬНЫЙ СТИЛЬ
+# ────────────────────────────────────────────────
+main_menu_keyboard = InlineKeyboardMarkup([
+    [InlineKeyboardButton("💀 ВОРВАТЬСЯ В CHURKA НА РЫНКЕ", callback_data="verify")],
+    [InlineKeyboardButton("📣 КАНАЛ С СИГНАЛАМИ", url="https://t.me/churkatrade")],
+    [InlineKeyboardButton("👑 СВЯЗЬ С БОССОМ", url="https://t.me/dmitry_kamski")],
+    [InlineKeyboardButton("🔥 ЧТО ЗА ЗВЕРЬ?", callback_data="info")]
+])
+
+def get_verification_keyboard():
+    return InlineKeyboardMarkup([
+        [InlineKeyboardButton("⚡ ЗАРЕГИСТРИРОВАТЬСЯ СЕЙЧАС", url=REGISTRATION_LINK)],
+        [InlineKeyboardButton("🩸 ПРОВЕРИТЬ СВОЙ UID", callback_data="check_id")],
+        [InlineKeyboardButton("← НАЗАД В АД", callback_data="main_menu")]
+    ])
+
+back_to_main = InlineKeyboardMarkup([
+    [InlineKeyboardButton("← ВЕРНУТЬСЯ В ГЛАВНОЕ МЕНЮ", callback_data="main_menu")]
+])
+
+admin_menu_keyboard = InlineKeyboardMarkup([
+    [InlineKeyboardButton("📈 ЖЕСТКАЯ СТАТИСТИКА", callback_data="admin_stats")],
+    [InlineKeyboardButton("💣 РАССЫЛКА ВСЕМ", callback_data="broadcast_all")],
+    [InlineKeyboardButton("👑 РАССЫЛКА VIP", callback_data="broadcast_vip")],
+    [InlineKeyboardButton("🗑 РАССЫЛКА ЛОХАМ (невериф)", callback_data="broadcast_non")],
+    [InlineKeyboardButton("💰 ФИНАНСОВАЯ МЯСОРУБКА", callback_data="financial_stats")]
+])
+
+# ────────────────────────────────────────────────
+#               ФУНКЦИИ ПОМОЩНИКИ
+# ────────────────────────────────────────────────
+def get_registration_link():
+    global REGISTRATION_LINK
+    try:
+        doc = db.collection('system').document('settings').get()
+        if doc.exists and doc.to_dict().get('registration_link'):
+            REGISTRATION_LINK = doc.to_dict()['registration_link']
+    except Exception as e:
+        print("Ошибка получения ссылки:", e)
+    return REGISTRATION_LINK
+
+async def save_user(user_id, first_name):
+    try:
+        db.collection('all_users').document(str(user_id)).set({
+            'telegram_id': user_id,
+            'first_name': first_name,
+            'created_at': firestore.SERVER_TIMESTAMP
+        }, merge=True)
+    except Exception as e:
+        print("save_user error:", e)
+
+async def is_trader_id_used(trader_id):
+    try:
+        doc = db.collection('verified_users').document(trader_id).get()
+        return doc.exists
+    except:
+        return False
+
+async def save_non_verified_user(user_id, first_name, trader_id):
+    db.collection('non_verified_users').document(str(user_id)).set({
+        'telegram_id': user_id,
+        'first_name': first_name,
+        'trader_id': trader_id,
+        'status': 'pending'
+    })
+
+async def remove_non_verified_user(user_id):
+    db.collection('non_verified_users').document(str(user_id)).delete()
+
+async def save_verified_user(user_id, trader_id, username):
+    try:
+        batch = db.batch()
+        batch.set(db.collection('verified_users').document(trader_id), {
+            'telegram_id': user_id,
+            'trader_id': trader_id,
+            'username': username,
+            'verified_at': firestore.SERVER_TIMESTAMP
+        })
+        batch.delete(db.collection('non_verified_users').document(str(user_id)))
+        batch.commit()
+        return True
+    except Exception as e:
+        print("save_verified_user error:", e)
+        return False
+
+# ────────────────────────────────────────────────
+#               СТАРТ + ГЛАВНОЕ МЕНЮ
+# ────────────────────────────────────────────────
+@bot_app.on_message(filters.command("start") & filters.private)
+async def start_handler(client, message):
+    await save_user(message.from_user.id, message.from_user.first_name)
+    await client.send_sticker(
+        message.chat.id,
+        "CAACAgQAAxkBAAEMVcdnpkDu36_LE9oEQAs0GxhGPqoGlgACzBUAAoDzcVAptBMp3i_TxTYE"
+    )
+    
+    # Используем премиум эмодзи
+    text = (
+        f"<emoji id='{PREMIUM_EMOJI['skull_churka']}'>💀</emoji> **CHURKA НА РЫНКЕ** <emoji id='{PREMIUM_EMOJI['diamond']}'>💎</emoji>\n\n"
+        "Ты только что влетел в самую жёсткую тусу трейдеров 2025–2026.\n"
+        "Здесь не ноют. Здесь **рвут рынок**.\n\n"
+        f"<emoji id='{PREMIUM_EMOJI['robot']}'>🤖</emoji> Торговый бот активен  24/7\n"
+        f"<emoji id='{PREMIUM_EMOJI['target']}'>🎯</emoji> Сигналы, от которых челюсть падает\n"
+        f"<emoji id='{PREMIUM_EMOJI['fire_vip']}'>🔥</emoji> VIP-чат, где сидят только те, кто уже в деле\n\n"
+        "Готов **взорвать депозит** или так и будешь смотреть со стороны?\n"
+    )
+    await client.send_message(
+        message.chat.id,
+        text,
+        reply_markup=main_menu_keyboard,
+        disable_web_page_preview=True
+    )
+
+# ────────────────────────────────────────────────
+#               CALLBACK-HANDLER
+# ────────────────────────────────────────────────
+@bot_app.on_callback_query()
+async def handle_callback(client, cq: CallbackQuery):
+    uid = cq.from_user.id
+    is_admin = uid in admin_ids
+
+    if cq.data == "main_menu":
+        text = f"<emoji id='{PREMIUM_EMOJI['skull_churka']}'>💀</emoji> **CHURKA НА РЫНКЕ** <emoji id='{PREMIUM_EMOJI['diamond']}'>💎</emoji>\n\nВыбирай, воин:"
+        await cq.message.edit_text(
+            text,
+            reply_markup=main_menu_keyboard
+        )
+
+    elif cq.data == "verify":
+        spots_ref = db.collection('system').document('spots')
+        spots_doc = spots_ref.get()
+        now = datetime.datetime.now()
+        if not spots_doc.exists or (now - spots_doc.get('last_update').replace(tzinfo=None)).days >= 1:
+            spots = random.randint(8, 14)
+            spots_ref.set({'count': spots, 'last_update': now})
+        else:
+            spots = spots_doc.get('count')
+
+        text = (
+            f"<emoji id='{PREMIUM_EMOJI['lightning_vip']}'>⚡</emoji> **CHURKA НА РЫНКЕ VIIP** <emoji id='{PREMIUM_EMOJI['lightning_vip']}'>⚡</emoji>\n\n"
+            "Осталось мест: **{spots}**\n\n"
+            "1. Регишься **ТОЛЬКО** по нашей ссылке (новая почта!)\n"
+            "2. Промокод → **DGS799** → +100% к первому депозиту\n"
+            "3. Заходишь в платформу → жмёшь на аватар → копируешь **UID** (8–9 цифр)\n"
+            "4. Кидаешь UID сюда → получаешь доступ в закрытый чат + робота в подарок\n\n"
+            f"Не тормози — места тают на глазах <emoji id='{PREMIUM_EMOJI['fire_vip']}'>🔥</emoji>"
+        ).format(spots=spots)
+        await cq.message.edit_text(
+            text,
+            reply_markup=InlineKeyboardMarkup([
+                [InlineKeyboardButton(f"💥 ВОРВАТЬСЯ (мест: {spots})", url=get_registration_link())],
+                [InlineKeyboardButton("🩸 ПРОВЕРИТЬ UID", callback_data="check_id")],
+                [InlineKeyboardButton("← НАЗАД", callback_data="main_menu")]
+            ]),
+            disable_web_page_preview=True
+        )
+
+    elif cq.data == "check_id":
+        text = (
+            f"<emoji id='{PREMIUM_EMOJI['blood_uid']}'>🩸</emoji> **Кидай свой UID сюда**\n\n"
+            "• Только цифры\n"
+            "• 8 или 9 символов\n"
+            "• Никаких пробелов и букв"
+        )
+        await cq.message.edit_text(
+            text,
+            reply_markup=back_to_main
+        )
+
+    elif cq.data == "info":
+        text = (
+            f"<emoji id='{PREMIUM_EMOJI['fire_vip']}'>🔥</emoji> **CHURKA НА РЫНКЕ** — это не просто бот\n\n"
+            "Это война с рынком на равных.\n\n"
+            "Что внутри:\n"
+            "• Робот, который не спит и не ноет\n"
+            "• Сигналы, после которых люди пишут «Вот это ни**я себе!!!»\n"
+            "• Закрытый VIP-чат с мясом\n"
+            "• Стратегии, которые реально работают в 2025–26\n\n"
+            "Минималка для входа → **$10**\n"
+            "Дальше — только ты и рынок. Без соплей."
+        )
+        await cq.message.edit_text(text, reply_markup=back_to_main)
+
+    # ─── Админ панель ───
+    elif cq.data == "admin_menu" and is_admin:
+        await cq.message.edit_text("🛠 **АДМИНКА CHURKA НА РЫНКЕ**", reply_markup=admin_menu_keyboard)
+
+    elif cq.data in ("broadcast_all", "broadcast_vip", "broadcast_non") and is_admin:
+        modes = {
+            "broadcast_all": "всем",
+            "broadcast_vip": "только VIP",
+            "broadcast_non": "неверифицированным лохам"
+        }
+        admin_broadcast_mode[uid] = cq.data.split("_")[1]
+        await cq.message.edit_text(
+            f"💣 Готовим бомбу для **{modes[cq.data]}**\n\n"
+            "Кидай текст / фото / видео / гиф / голосовуху / кружок",
+            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("← Назад", callback_data="admin_menu")]])
+        )
+
+    elif cq.data == "admin_stats" and is_admin:
+        all_u = len(list(db.collection('all_users').get()))
+        ver_u = len(list(db.collection('verified_users').get()))
+        non_u = len(list(db.collection('non_verified_users').get()))
+        conv = (ver_u / all_u * 100) if all_u > 0 else 0
+        text = (
+            "📈 **ЖЕСТКАЯ СТАТИСТИКА**\n\n"
+            f"👥 Всего голов: **{all_u}**\n"
+            f"✅ Прорвалось в VIP: **{ver_u}** ({conv:.1f}%)\n"
+            f"⏳ Сидят на заборе: **{non_u}**\n"
+            f"🔪 Конверсия: **{conv:.1f}%**\n\n"
+            f"Обновлено: {datetime.datetime.now().strftime('%d.%m.%Y %H:%M')}"
+        )
+        await cq.message.edit_text(text, reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("← Админка", callback_data="admin_menu")]]))
+
+    elif cq.data == "financial_stats" and is_admin:
+        total = 0
+        cnt = 0
+        for doc in db.collection('verified_users').stream():
+            d = doc.to_dict()
+            if 'balance' in d:
+                try:
+                    total += float(d['balance'])
+                    cnt += 1
+                except:
+                    pass
+        avg = total / cnt if cnt > 0 else 0
+        text = (
+            "💰 **ФИНАНСОВАЯ МЯСОРУБКА**\n\n"
+            f"Объём депозитов: **${total:,.2f}**\n"
+            f"Людей с деньгами: **{cnt}**\n"
+            f"Средний чек: **${avg:,.2f}**\n\n"
+            f"Обновлено: {datetime.datetime.now().strftime('%d.%m.%Y %H:%M')}"
+        )
+        await cq.message.edit_text(text, reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("← Админка", callback_data="admin_menu")]]))
+
+    await cq.answer()
+
+# ────────────────────────────────────────────────
+#         ОБРАБОТКА UID + РАССЫЛКИ
+# ────────────────────────────────────────────────
+admin_broadcast_mode = {}
+
+@bot_app.on_message((filters.text | filters.photo | filters.video | filters.animation |
+                     filters.document | filters.voice | filters.video_note) & filters.private)
+async def handle_messages(client, message):
+    uid = message.from_user.id
+    text = message.text.strip() if message.text else ""
+
+    # Секретное слово для админов
+    if text == "Milkstroy" and uid in admin_ids:
+        await message.reply("🛠 **АДМИНКА АКТИВИРОВАНА**", reply_markup=admin_menu_keyboard)
+        return
+
+    # Режим рассылки
+    if uid in admin_ids:
+        mode = admin_broadcast_mode.get(uid)
+        if mode:
+            admin_broadcast_mode[uid] = None
+            collections = {
+                "all": 'all_users',
+                "verified": 'verified_users',
+                "unverified": 'non_verified_users'
+            }
+            col = collections.get(mode)
+            if not col:
+                return
+
+            users = list(db.collection(col).stream())
+            total = len(users)
+            sent, blocked = 0, 0
+            progress = await message.reply(f"💣 Запускаю мясо...\nВсего целей: {total}")
+
+            for i, doc in enumerate(users, 1):
+                data = doc.to_dict()
+                target_id = data.get('telegram_id')
+                if not target_id:
+                    continue
+
+                try:
+                    if message.photo:
+                        await client.send_photo(target_id, message.photo.file_id, caption=message.caption)
+                    elif message.video:
+                        await client.send_video(target_id, message.video.file_id, caption=message.caption)
+                    elif message.animation:
+                        await client.send_animation(target_id, message.animation.file_id, caption=message.caption)
+                    elif message.document:
+                        await client.send_document(target_id, message.document.file_id, caption=message.caption)
+                    elif message.voice:
+                        await client.send_voice(target_id, message.voice.file_id, caption=message.caption)
+                    elif message.video_note:
+                        await client.send_video_note(target_id, message.video_note.file_id)
+                    elif text:
+                        await client.send_message(target_id, text)
+                    sent += 1
+                except Exception as e:
+                    blocked += 1
+                    print(f"Blocked {target_id}: {e}")
+
+                if i % 10 == 0:
+                    await progress.edit_text(
+                        f"💣 Идёт зачистка...\n"
+                        f"{i}/{total} | ✅ {sent} | ❌ {blocked}"
+                    )
+
+            names = {"all": "ВСЕ", "verified": "VIP", "unverified": "ЛОХИ"}
+            result = (
+                f"🔥 **РАССЫЛКА ЗАВЕРШЕНА**\n\n"
+                f"Цель: **{names.get(mode, '?')}**\n"
+                f"Доставлено: **{sent}**\n"
+                f"Заблокировали: **{blocked}**\n"
+                f"Всего было: **{total}**"
+            )
+            for aid in admin_ids:
+                try:
+                    await client.send_message(aid, result, reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("← Админка", callback_data="admin_menu")]]))
+                except:
+                    pass
+            return
+
+    # Проверка UID
+    if text.isdigit() and 8 <= len(text) <= 9:
+        # Отправляем сообщение с премиум эмодзи о проверке UID
+        await message.reply(
+            f"<emoji id='{PREMIUM_EMOJI['blood_check']}'>🩸</emoji> **Пробиваем твой UID...**\n"
+            f"Не выключай телефон, ща всё узнаем <emoji id='{PREMIUM_EMOJI['fire_vip']}'>🔥</emoji>"
+        )
+        
+        if await is_trader_id_used(text):
+            await message.reply(
+                f"<emoji id='{PREMIUM_EMOJI['cross']}'>❌</emoji> bro этот UID уже использован.",
+                reply_markup=back_to_main
+            )
+            return
+
+        try:
+            async with Client("check_account", api_id, api_hash, phone_number=user_phone_number) as checker:
+                await checker.send_message(recipient_username, text)
+                await asyncio.sleep(5.5)
+                async for msg in checker.get_chat_history(recipient_username, limit=1):
+                    if "UID:" not in msg.text:
+                        await save_non_verified_user(uid, message.from_user.first_name, text)
+                        await message.reply(
+                            f"<emoji id='{PREMIUM_EMOJI['stop_link']}'>⛔</emoji> **ТЫ НЕ ПО НАШЕЙ ССЫЛКЕ ЗАРЕГИЛСЯ**\n\n"
+                            "Без этого — нет доступа. Делай по-человечески:\n"
+                            "→ новая почта\n"
+                            "→ наша ссылка\n"
+                            "→ депозит от $10",
+                            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("⚡ ЗАРЕГИСТРИРОВАТЬСЯ", url=get_registration_link())]]),
+                            disable_web_page_preview=True
+                        )
+                        return
+
+                    # парсим ответ
+                    lines = msg.text.splitlines()
+                    data = {}
+                    for line in lines:
+                        if ':' in line:
+                            k, v = line.split(':', 1)
+                            data[k.strip()] = v.strip()
+
+                    verified = data.get('Verified', '').lower() == 'yes'
+                    balance_str = data.get('Balance', '$0').replace('$', '').strip()
+                    try:
+                        balance = float(balance_str)
+                    except:
+                        balance = 0
+
+                    if not verified:
+                        await message.reply(
+                            f"<emoji id='{PREMIUM_EMOJI['cross']}'>❌</emoji> Аккаунт не верифицирован. Завершай верификацию на платформе.",
+                            reply_markup=back_to_main
+                        )
+                        return
+
+                    if balance >= 10:
+                        await save_verified_user(uid, text, message.from_user.username)
+                        try:
+                            invite = await client.create_chat_invite_link(private_group_id, member_limit=1)
+                            await client.send_sticker(
+                                message.chat.id,
+                                "CAACAgQAAxkBAAEM0-1nugV1JtFp_CTgZJRsCnljS7svGwACExQAAi_fKFIAASUcl6fO4MY2BA"
+                            )
+                            await message.reply(
+                                f"<emoji id='{PREMIUM_EMOJI['blood_welcome']}'>🩸</emoji> **ДОБРО ПОЖАЛОВАТЬ В ЧУРКИ НА РЫНКЕ!**\n\n"
+                                f"Баланс: **${balance:.2f}**\n"
+                                "Ты прошёл мясо. Теперь ты с нами.\n"
+                                "Заходи в закрытый чат и начинай рвать рынок.",
+                                reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🔥 ВОЙТИ В VIP ЧАТ", url=invite.invite_link)]])
+                            )
+                        except Exception as e:
+                            await message.reply(f"Ошибка приглашения в группу: {e}\nПиши @dmitry_kamski", reply_markup=back_to_main)
+                    else:
+                        await save_non_verified_user(uid, message.from_user.first_name, text)
+                        await message.reply(
+                            f"<emoji id='{PREMIUM_EMOJI['money']}'>💸</emoji> **МАЛО БАБЛА, БРАТИШКА**\n\n"
+                            f"На счету: **${balance:.2f}**\n"
+                            "Нужно минимум **$10**\n"
+                            "Кидай депозит и возвращайся проверяться снова.",
+                            reply_markup=back_to_main
+                        )
+
+        except Exception as e:
+            await message.reply(f"⚠ Техническая мясорубка: {e}\nПопробуй позже или пиши админу.", reply_markup=back_to_main)
+
+    else:
+        if text and not text.startswith("/"):
+            await message.reply("🩸 Только 8–9 цифр UID, без букв и пробелов.", reply_markup=back_to_main)
+
+# ────────────────────────────────────────────────
+#                   ЗАПУСК
+# ────────────────────────────────────────────────
+def load_registration_link():
+    global REGISTRATION_LINK
+    try:
+        doc = db.collection('system').document('settings').get()
+        if doc.exists and doc.to_dict().get('registration_link'):
+            REGISTRATION_LINK = doc.to_dict()['registration_link']
+            print("Ссылка загружена из Firestore")
+        else:
+            db.collection('system').document('settings').set({'registration_link': REGISTRATION_LINK}, merge=True)
+    except Exception as e:
+        print("Не удалось загрузить ссылку:", e)
+
+if __name__ == "__main__":
+    print("🚀 CHURKA НА РЫНКЕ запускается...")
+    load_registration_link()
+    bot_app.run()
