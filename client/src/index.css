@@ -8,36 +8,36 @@
   --font-sans: 'Manrope', sans-serif;
   --font-display: 'Orbitron', sans-serif;
 
-  --background: 0 0% 3%;
+  --background: 0 0% 2%;
   --foreground: 0 0% 98%;
   
   /* Neon Green #00FF00 */
   --primary: 120 100% 50%;
   --primary-foreground: 0 0% 0%;
   
-  --card: 0 0% 6%;
+  --card: 0 0% 4%;
   --card-foreground: 0 0% 98%;
   
-  --popover: 0 0% 6%;
+  --popover: 0 0% 4%;
   --popover-foreground: 0 0% 98%;
   
-  --secondary: 0 0% 12%;
+  --secondary: 0 0% 8%;
   --secondary-foreground: 0 0% 98%;
   
-  --muted: 0 0% 15%;
-  --muted-foreground: 0 0% 65%;
+  --muted: 0 0% 10%;
+  --muted-foreground: 0 0% 60%;
   
-  --accent: 120 100% 15%;
+  --accent: 120 100% 10%;
   --accent-foreground: 0 0% 98%;
   
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 98%;
 
-  --border: 120 100% 20%;
-  --input: 0 0% 15%;
+  --border: 120 100% 15%;
+  --input: 0 0% 8%;
   --ring: 120 100% 50%;
 
-  --radius: 0.75rem;
+  --radius: 1rem;
 }
 
 @layer base {
@@ -45,25 +45,39 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-foreground antialiased selection:bg-primary/30;
     font-family: var(--font-sans);
-    /* Prevent pull-to-refresh on mobile web apps */
     overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
-    @apply tracking-wide;
+    @apply tracking-tighter;
   }
 }
 
 @layer utilities {
   .neon-text {
-    text-shadow: 0 0 10px hsla(120, 100%, 50%, 0.5), 0 0 20px hsla(120, 100%, 50%, 0.3);
+    text-shadow: 0 0 10px hsla(120, 100%, 50%, 0.4), 0 0 20px hsla(120, 100%, 50%, 0.2);
   }
   .neon-border {
-    box-shadow: inset 0 0 10px hsla(120, 100%, 50%, 0.2), 0 0 10px hsla(120, 100%, 50%, 0.2);
+    box-shadow: 0 0 15px hsla(120, 100%, 50%, 0.1);
   }
   .glass-panel {
-    @apply bg-black/40 backdrop-blur-md border border-white/5;
+    @apply bg-card/60 backdrop-blur-xl border border-white/5 shadow-2xl;
   }
+  .neo-shadow {
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+  }
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted));
+  border-radius: 10px;
 }

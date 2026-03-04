@@ -9,80 +9,155 @@ import {
   Home,
   LineChart,
   User,
-  Settings
+  Settings,
+  Info
 } from "lucide-react";
+import { motion } from "framer-motion";
 
 export default function Dashboard() {
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { y: 20, opacity: 0 },
+    visible: { y: 0, opacity: 1 }
+  };
+
   return (
     <Layout>
-      <div className="flex flex-col flex-1 pb-20 overflow-y-auto custom-scrollbar animate-in fade-in duration-700">
+      <div className="flex flex-col flex-1 pb-24 overflow-y-auto custom-scrollbar bg-[radial-gradient(circle_at_top_right,rgba(0,255,0,0.05),transparent_40%)]">
         {/* Header */}
-        <header className="flex items-center justify-between p-6 border-b border-white/5 bg-black/20 sticky top-0 z-20 backdrop-blur-md">
-          <h1 className="font-display font-bold text-2xl tracking-wider text-primary neon-text">
+        <header className="flex items-center justify-between p-6 sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-white/5">
+          <motion.h1 
+            initial={{ x: -20, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            className="font-display font-black text-2xl tracking-tighter text-primary neon-text"
+          >
             KAMSKI<span className="text-white">TRADE</span>
-          </h1>
-          <div className="flex items-center gap-2 bg-primary/10 px-4 py-2 rounded-full border border-primary/30 shadow-[0_0_10px_rgba(0,255,0,0.1)]">
-            <Wallet className="w-4 h-4 text-primary" />
-            <span className="font-mono font-bold text-white">75</span>
-          </div>
+          </motion.h1>
+          <motion.div 
+            initial={{ x: 20, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            className="flex items-center gap-2 bg-secondary/50 px-4 py-2 rounded-2xl border border-white/5 neo-shadow"
+          >
+            <div className="flex flex-col items-end">
+              <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">БАЛАНС</span>
+              <div className="flex items-center gap-1.5">
+                <span className="font-display font-black text-xl text-white">75</span>
+                <span className="text-[10px] text-primary font-bold">PTS</span>
+              </div>
+            </div>
+            <div className="w-8 h-8 rounded-xl bg-primary/20 flex items-center justify-center border border-primary/30">
+              <Wallet className="w-4 h-4 text-primary" />
+            </div>
+          </motion.div>
         </header>
 
-        {/* Tournament Banner */}
-        <div className="mx-6 mt-6 p-6 rounded-2xl bg-gradient-to-br from-[#0a2e12] to-black border border-primary/30 relative overflow-hidden group cursor-pointer hover:border-primary transition-all duration-500 hover:shadow-[0_0_20px_rgba(0,255,0,0.15)] hover:-translate-y-1">
-          <div className="absolute top-[-50%] right-[-20%] w-48 h-48 bg-primary/20 rounded-full blur-[50px] group-hover:bg-primary/30 transition-colors" />
-          
-          <div className="relative z-10">
-            <Trophy className="w-8 h-8 text-primary mb-4 drop-shadow-[0_0_8px_rgba(0,255,0,0.8)]" />
-            <h3 className="font-display font-bold text-lg text-white mb-1 uppercase tracking-wide">Weekly Tournament</h3>
-            <p className="text-primary font-mono text-3xl font-bold mb-4 neon-text">$5,000</p>
-            <div className="flex items-center text-sm font-semibold text-primary/80 gap-2 group-hover:text-primary transition-colors">
-              <span>УЧАСТВОВАТЬ</span> <ArrowRight className="w-4 h-4" />
+        <motion.div 
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+          className="flex flex-col gap-6 p-6"
+        >
+          {/* Tournament Banner */}
+          <motion.div 
+            variants={itemVariants}
+            className="p-6 rounded-3xl bg-gradient-to-br from-primary/20 via-primary/5 to-transparent border border-primary/20 relative overflow-hidden group cursor-pointer neo-shadow"
+          >
+            <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl -mr-16 -mt-16 group-hover:bg-primary/20 transition-all duration-700" />
+            
+            <div className="relative z-10">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="p-2 rounded-xl bg-primary/20 border border-primary/30">
+                  <Trophy className="w-5 h-5 text-primary" />
+                </div>
+                <span className="text-[10px] font-black tracking-[0.2em] text-primary uppercase">ТУРНИР</span>
+              </div>
+              <h3 className="font-display font-black text-4xl text-white mb-1 tracking-tighter">$5,000</h3>
+              <p className="text-xs text-muted-foreground font-medium mb-6 uppercase tracking-widest">Еженедельный призовой фонд</p>
+              
+              <button className="flex items-center justify-between w-full bg-white text-black px-6 py-3 rounded-2xl font-display font-black text-xs tracking-widest uppercase hover:bg-primary hover:text-black transition-all group/btn">
+                <span>Узнать больше</span>
+                <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
+              </button>
             </div>
-          </div>
-        </div>
+          </motion.div>
 
-        {/* Menu Grid */}
-        <div className="grid grid-cols-2 gap-4 p-6">
-          <MenuCard icon={Newspaper} title="НОВОСТИ" delay="100ms" />
-          <MenuCard icon={GraduationCap} title="ОБУЧЕНИЕ" delay="200ms" />
-          <MenuCard icon={ListTodo} title="ЗАДАНИЯ" delay="300ms" className="col-span-2" />
-        </div>
+          {/* Grid */}
+          <div className="grid grid-cols-2 gap-4">
+            <MenuCard icon={Newspaper} title="Новости" desc="Свежая аналитика" delay={0.1} />
+            <MenuCard icon={GraduationCap} title="Обучение" desc="Курсы трейдинга" delay={0.2} />
+            <MenuCard icon={ListTodo} title="Задания" desc="Выполняй и получай" delay={0.3} className="col-span-2" />
+          </div>
+
+          {/* Status Section */}
+          <motion.div variants={itemVariants} className="glass-panel p-6 rounded-3xl flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center border border-white/5">
+                <Info className="w-6 h-6 text-primary" />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-white uppercase tracking-wider">Статус VIP</h4>
+                <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest">Активен до 12.04.2026</p>
+              </div>
+            </div>
+            <div className="w-2 h-2 rounded-full bg-primary animate-pulse shadow-[0_0_10px_#00ff00]" />
+          </motion.div>
+        </motion.div>
       </div>
 
       {/* Bottom Navigation */}
-      <div className="absolute bottom-0 left-0 right-0 h-20 bg-black/80 backdrop-blur-xl border-t border-white/10 flex items-center justify-around px-6 z-30">
-        <NavButton icon={Home} label="Главная" active />
-        <NavButton icon={LineChart} label="Торговля" />
-        <NavButton icon={User} label="Профиль" />
-        <NavButton icon={Settings} label="Настройки" />
+      <div className="fixed bottom-6 left-6 right-6 h-20 bg-card/40 backdrop-blur-2xl border border-white/5 rounded-[2.5rem] flex items-center justify-around px-4 z-50 neo-shadow">
+        <NavButton icon={Home} label="Home" active />
+        <NavButton icon={LineChart} label="Trade" />
+        <NavButton icon={ListTodo} label="Tasks" />
+        <NavButton icon={User} label="Profile" />
       </div>
     </Layout>
   );
 }
 
-function MenuCard({ icon: Icon, title, className, delay }: { icon: any, title: string, className?: string, delay: string }) {
+function MenuCard({ icon: Icon, title, desc, className, delay }: { icon: any, title: string, desc: string, className?: string, delay: number }) {
   return (
-    <div 
-      className={`glass-panel p-6 rounded-2xl flex flex-col items-center justify-center gap-4 cursor-pointer hover:bg-white/5 hover:border-primary/50 transition-all duration-300 group ${className || ''}`}
-      style={{ animationDelay: delay, animationFillMode: 'both' }}
+    <motion.div 
+      initial={{ y: 20, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ delay }}
+      className={`glass-panel p-5 rounded-[2rem] flex flex-col items-start gap-4 cursor-pointer group hover:border-primary/50 transition-all duration-500 ${className || ''}`}
     >
-      <div className="w-14 h-14 rounded-full bg-black/50 border border-white/10 flex items-center justify-center group-hover:border-primary group-hover:shadow-[0_0_15px_rgba(0,255,0,0.3)] transition-all">
-        <Icon className="w-6 h-6 text-white/70 group-hover:text-primary transition-colors" />
+      <div className="w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center border border-white/5 group-hover:border-primary/30 group-hover:bg-primary/10 transition-all">
+        <Icon className="w-5 h-5 text-white group-hover:text-primary transition-colors" />
       </div>
-      <span className="font-display font-bold text-xs tracking-widest text-white/80 group-hover:text-white transition-colors">
-        {title}
-      </span>
-    </div>
+      <div>
+        <h3 className="font-display font-black text-sm tracking-tight text-white mb-0.5 group-hover:text-primary transition-colors uppercase">
+          {title}
+        </h3>
+        <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest">{desc}</p>
+      </div>
+    </motion.div>
   );
 }
 
 function NavButton({ icon: Icon, label, active }: { icon: any, label: string, active?: boolean }) {
   return (
-    <button className="flex flex-col items-center justify-center gap-1.5 w-16 group">
-      <div className={`relative p-2 rounded-xl transition-all duration-300 ${active ? 'bg-primary/10 text-primary' : 'text-muted-foreground group-hover:text-white group-hover:bg-white/5'}`}>
-        <Icon className={`w-6 h-6 ${active ? 'drop-shadow-[0_0_8px_rgba(0,255,0,0.8)]' : ''}`} />
+    <button className="flex flex-col items-center justify-center gap-1 w-14 group relative">
+      {active && (
+        <motion.div 
+          layoutId="nav-active"
+          className="absolute -top-1 w-1 h-1 rounded-full bg-primary shadow-[0_0_10px_#00ff00]"
+        />
+      )}
+      <div className={`p-2 rounded-2xl transition-all duration-300 ${active ? 'text-primary' : 'text-muted-foreground group-hover:text-white'}`}>
+        <Icon className={`w-6 h-6 ${active ? 'drop-shadow-[0_0_8px_rgba(0,255,0,0.5)]' : ''}`} />
       </div>
-      <span className={`text-[10px] font-medium transition-colors ${active ? 'text-primary' : 'text-muted-foreground'}`}>
+      <span className={`text-[8px] font-black uppercase tracking-widest transition-colors ${active ? 'text-primary' : 'text-muted-foreground'}`}>
         {label}
       </span>
     </button>

@@ -1,6 +1,7 @@
 import { ButtonHTMLAttributes, forwardRef } from "react";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
+import { motion } from "framer-motion";
 
 interface NeonButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'solid' | 'outline' | 'ghost';
@@ -10,17 +11,19 @@ interface NeonButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 export const NeonButton = forwardRef<HTMLButtonElement, NeonButtonProps>(
   ({ className, variant = 'solid', isLoading, children, disabled, ...props }, ref) => {
     return (
-      <button
+      <motion.button
         ref={ref}
         disabled={disabled || isLoading}
+        whileHover={{ y: -2 }}
+        whileTap={{ scale: 0.98 }}
         className={cn(
-          "relative w-full py-4 px-6 rounded-xl font-display font-bold tracking-widest uppercase transition-all duration-300 flex items-center justify-center gap-2 overflow-hidden group",
+          "relative w-full py-4 px-6 rounded-2xl font-display font-black tracking-widest uppercase transition-all duration-300 flex items-center justify-center gap-2 overflow-hidden group neo-shadow",
           variant === 'solid'
-            ? "bg-primary text-primary-foreground shadow-[0_0_15px_rgba(0,255,0,0.3)] hover:shadow-[0_0_25px_rgba(0,255,0,0.5)] hover:-translate-y-0.5 active:translate-y-0 border border-primary/50"
+            ? "bg-primary text-black shadow-[0_0_20px_rgba(0,255,0,0.2)] hover:shadow-[0_0_30px_rgba(0,255,0,0.4)] border border-primary/50"
             : variant === 'outline'
-            ? "bg-transparent text-primary border-2 border-primary neon-border hover:bg-primary/10 hover:-translate-y-0.5 active:translate-y-0"
+            ? "bg-transparent text-primary border-2 border-primary/50 hover:bg-primary/10"
             : "bg-transparent text-muted-foreground hover:text-primary hover:bg-primary/5",
-          "disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none disabled:hover:bg-transparent",
+          "disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none",
           className
         )}
         {...props}
@@ -31,7 +34,7 @@ export const NeonButton = forwardRef<HTMLButtonElement, NeonButtonProps>(
         )}
         
         {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : children}
-      </button>
+      </motion.button>
     );
   }
 );
