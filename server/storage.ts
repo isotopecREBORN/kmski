@@ -1,38 +1,22 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import { verifiedUsers, type VerifiedUser, type InsertVerifiedUser } from "@shared/schema";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  getVerifiedUserByUid(uid: string): Promise<VerifiedUser | undefined>;
+  createVerifiedUser(user: InsertVerifiedUser): Promise<VerifiedUser>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  async getVerifiedUserByUid(uid: string): Promise<VerifiedUser | undefined> {
+    const [user] = await db.select().from(verifiedUsers).where(eq(verifiedUsers.uid, uid));
+    return user;
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
-  }
-
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+  async createVerifiedUser(insertUser: InsertVerifiedUser): Promise<VerifiedUser> {
+    const [user] = await db.insert(verifiedUsers).values(insertUser).returning();
     return user;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
