@@ -1,56 +1,79 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Orbitron:wght@500;700;900&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --font-sans: 'Manrope', sans-serif;
-  --font-display: 'Orbitron', sans-serif;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-display: "IBM Plex Sans", system-ui, sans-serif;
 
-  --background: 0 0% 2%;
-  --foreground: 0 0% 98%;
-  
-  /* Neon Green #00FF00 */
-  --primary: 120 100% 50%;
-  --primary-foreground: 0 0% 0%;
-  
-  --card: 0 0% 4%;
-  --card-foreground: 0 0% 98%;
-  
-  --popover: 0 0% 4%;
-  --popover-foreground: 0 0% 98%;
-  
-  --secondary: 0 0% 8%;
-  --secondary-foreground: 0 0% 98%;
-  
-  --muted: 0 0% 10%;
-  --muted-foreground: 0 0% 60%;
-  
-  --accent: 120 100% 10%;
-  --accent-foreground: 0 0% 98%;
-  
-  --destructive: 0 84% 60%;
-  --destructive-foreground: 0 0% 98%;
+  --background: 240 6% 6%;
+  --foreground: 220 9% 94%;
 
-  --border: 120 100% 15%;
-  --input: 0 0% 8%;
-  --ring: 120 100% 50%;
+  --primary: 220 9% 46%;
+  --primary-foreground: 220 14% 96%;
 
-  --radius: 1rem;
+  --card: 240 5% 9%;
+  --card-foreground: 220 9% 92%;
+
+  --popover: 240 5% 9%;
+  --popover-foreground: 220 9% 92%;
+
+  --secondary: 240 4% 12%;
+  --secondary-foreground: 220 9% 90%;
+
+  --muted: 240 4% 14%;
+  --muted-foreground: 220 6% 55%;
+
+  --accent: 240 4% 16%;
+  --accent-foreground: 220 9% 92%;
+
+  --destructive: 0 45% 42%;
+  --destructive-foreground: 220 14% 96%;
+
+  --border: 240 4% 18%;
+  --input: 240 4% 14%;
+  --ring: 220 9% 46%;
+
+  --radius: 0.5rem;
 }
 
 @layer base {
   * {
     @apply border-border;
+    box-sizing: border-box;
   }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    height: 100%;
+    width: 100%;
+    overflow-x: hidden;
+  }
+
   body {
-    @apply bg-background text-foreground antialiased selection:bg-primary/30;
+    @apply bg-background text-foreground antialiased selection:bg-muted;
     font-family: var(--font-sans);
-    overscroll-behavior-y: none;
+    font-size: 14px;
+    line-height: 1.45;
+    scroll-behavior: smooth;
+    overscroll-behavior-y: auto;
     -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background-color: hsl(240 6% 6%);
+    background-image: linear-gradient(180deg, hsl(240 6% 6%) 0%, hsl(240 5% 8%) 50%, hsl(240 6% 6%) 100%);
+    background-attachment: scroll;
   }
-  h1, h2, h3, h4, h5, h6 {
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: var(--font-display);
     @apply tracking-tighter;
   }
@@ -58,26 +81,242 @@
 
 @layer utilities {
   .neon-text {
-    text-shadow: 0 0 10px hsla(120, 100%, 50%, 0.4), 0 0 20px hsla(120, 100%, 50%, 0.2);
+    @apply text-foreground;
   }
+
   .neon-border {
-    box-shadow: 0 0 15px hsla(120, 100%, 50%, 0.1);
+    box-shadow: inset 0 0 0 1px hsl(var(--border));
   }
+
   .glass-panel {
-    @apply bg-card/60 backdrop-blur-xl border border-white/5 shadow-2xl;
+    @apply border border-border shadow-lg;
+    min-width: 0;
+    width: 100%;
+    background: hsl(var(--card) / 0.92);
+    backdrop-filter: blur(12px);
   }
+
   .neo-shadow {
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+  }
+
+  .app-shell {
+    background: hsl(var(--card));
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+
+  .app-shell :where(section, article, header, footer, nav, div, button, a) {
+    min-width: 0;
+  }
+
+  .app-shell > * {
+    min-height: 100%;
+  }
+
+  .app-shell :where(h1, h2, h3, h4, h5, h6, p, span, a, button, label, li) {
+    overflow-wrap: anywhere;
+  }
+
+  .app-nav {
+    @apply fixed left-1/2 z-40 flex items-center justify-around border border-border;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: min(calc(100vw - 8px), 420px);
+    max-width: 420px;
+    min-height: 62px;
+    padding: 0 2px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: hsl(var(--secondary) / 0.94);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(14px);
+  }
+
+  .app-nav::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    border-radius: inherit;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0));
+    pointer-events: none;
+  }
+
+  .app-nav-item {
+    @apply relative flex flex-col items-center justify-center gap-0.5;
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    height: 100%;
+    padding: 0;
+  }
+
+  .app-nav-icon {
+    @apply inline-flex h-7 w-7 items-center justify-center rounded-full p-1 text-muted-foreground transition-all duration-300;
+    background: transparent;
+  }
+
+  .app-nav-icon-active {
+    @apply text-foreground;
+    background: hsl(var(--muted));
+    box-shadow: inset 0 0 0 1px hsl(var(--border));
+  }
+
+  .app-nav-label {
+    @apply font-semibold uppercase text-muted-foreground transition-colors duration-300;
+    font-size: clamp(6px, 1.75vw, 8px);
+    line-height: 1.05;
+    letter-spacing: 0.03em;
+    display: -webkit-box;
+    max-width: 100%;
+    min-height: 14px;
+    overflow: hidden;
+    text-align: center;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .app-nav-label-active {
+    @apply text-foreground;
+  }
+
+  .page-fade-in {
+    animation: pageFadeIn 0.35s ease-out;
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+    padding-top: 20px !important;
+    padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important;
+    min-height: 100% !important;
+    overflow-y: visible !important;
+    overscroll-behavior-y: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    scrollbar-gutter: stable;
+  }
+
+  .dashboard-action-card {
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.02);
+  }
+
+  .neon-chip {
+    @apply rounded-full border border-border bg-muted text-muted-foreground;
+  }
+
+  .animated-glow {
+    /* reserved — no glow animation */
+  }
+}
+
+@media (min-width: 640px) {
+  .page-fade-in {
+    padding-left: 20px !important;
+    padding-right: 20px !important;
+    padding-top: 24px !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .app-nav {
+    width: min(calc(100vw - 4px), 420px);
+    min-height: 60px;
+  }
+
+  .app-nav-label {
+    font-size: 6px;
+    letter-spacing: 0.02em;
+  }
+}
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
 .custom-scrollbar::-webkit-scrollbar {
-  width: 4px;
+  width: 6px;
 }
+
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 999px;
 }
+
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: hsl(var(--muted));
-  border-radius: 10px;
+  background: linear-gradient(180deg, hsl(var(--muted)), hsl(var(--border)));
+  border-radius: 999px;
+}
+
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--muted)) rgba(255, 255, 255, 0.02);
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: auto;
+}
+
+.education-content {
+  color: hsl(var(--foreground));
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.education-content h1,
+.education-content h2,
+.education-content h3 {
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+  font-family: var(--font-display);
+  color: hsl(var(--foreground));
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.education-content p {
+  margin-top: 0.55rem;
+  margin-bottom: 0.55rem;
+  color: hsl(var(--foreground));
+}
+
+.education-content ul,
+.education-content ol {
+  margin: 0.6rem 0;
+  padding-left: 1.2rem;
+}
+
+.education-content li {
+  margin: 0.2rem 0;
+  color: hsl(var(--foreground));
+}
+
+.education-content a {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+}
+
+.education-content figure {
+  margin: 0.9rem 0;
+}
+
+.education-content figure img {
+  width: 100%;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.education-content figcaption {
+  margin-top: 0.35rem;
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+}
+
+.education-content hr {
+  margin: 0.9rem 0;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
 }

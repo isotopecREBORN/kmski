@@ -1,0 +1,19 @@
+[Unit]
+Description=Kamski Trade Gateway
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/Kamski-Trade-Gateway
+Environment=NODE_ENV=production
+Environment=PORT=5000
+# Опционально: все переменные из .env на сервере
+EnvironmentFile=-/var/www/Kamski-Trade-Gateway/.env
+ExecStart=/usr/bin/node dist/index.cjs
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,3 +1,4 @@
+import "../server/node-compat";
 import { build as esbuild } from "esbuild";
 import { build as viteBuild } from "vite";
 import { rm, readFile } from "fs/promises";
@@ -32,7 +33,23 @@ const allowlist = [
   "zod-validation-error",
 ];
 
+async function assertSharedRoutesIsClientSafe(): Promise<void> {
+  const routesSource = await readFile("shared/routes.ts", "utf-8");
+  if (/from\s+["']\.\/firebase["']/.test(routesSource)) {
+    throw new Error(
+      "shared/routes.ts must not import ./firebase (server-only). " +
+        "Restore shared/routes.ts from the repo; do not copy server/routes.ts into shared/.",
+    );
+  }
+  if (/from\s+["']\.\.\/server\//.test(routesSource) || /from\s+["']express["']/.test(routesSource)) {
+    throw new Error(
+      "shared/routes.ts contains server imports. Use the shared/routes.ts file from the repository only.",
+    );
+  }
+}
+
 async function buildAll() {
+  await assertSharedRoutesIsClientSafe();
   await rm("dist", { recursive: true, force: true });
 
   console.log("building client...");

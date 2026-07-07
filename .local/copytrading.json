@@ -1,0 +1,13 @@
+{
+  "id": "120867787",
+  "startBalanceUsd": 1000,
+  "riskMode": "Осторожный",
+  "baseTradeUsd": 8,
+  "multiplier": 2.2,
+  "currency": "USD",
+  "windowStart": "13:00",
+  "windowEnd": "21:00",
+  "timezone": "МСК",
+  "status": "connected",
+  "statsUrl": "https://docs.google.com/spreadsheets/d/16QuzDDKaJbHT87UJXM2t_Tixs3g1rvlaZBNExhyUvWw/edit?usp=drivesdk"
+}
