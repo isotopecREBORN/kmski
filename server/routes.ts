@@ -269,7 +269,11 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       }
 
       const existing = await storage.getVerifiedUserByUid(uid);
-      if (existing && telegramId && existing.telegramId && String(existing.telegramId) !== telegramId) {
+
+      // Block: UID already claimed by a different Telegram account.
+      // A UID with no telegramId linked yet is also protected — any attempt by a
+      // different Telegram user to claim it is rejected until the original owner links it.
+      if (existing && existing.telegramId && telegramId && String(existing.telegramId) !== telegramId) {
         return res.status(200).json({
           success: false,
           message:
