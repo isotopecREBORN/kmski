@@ -23,7 +23,6 @@ export default function Home() {
 
       try {
         const query = new URLSearchParams();
-        query.set("userId", userId);
         if (tg?.username) query.set("username", tg.username);
         if (tg?.firstName) query.set("firstName", tg.firstName);
         const suffix = query.toString() ? `?${query.toString()}` : "";

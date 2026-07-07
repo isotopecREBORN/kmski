@@ -36,6 +36,26 @@ app.use(
 
 app.use(express.urlencoded({ extended: false }));
 
+// ── Telegram-only API guard ────────────────────────────────────────────────
+// All /api/* requests must carry a valid Telegram identity.
+// SSE stream endpoints are exempt because EventSource cannot send custom headers;
+// they rely on the TelegramGate client-side block instead.
+// Note: middleware is mounted on app (not "/api") so req.path == req.originalUrl
+// and the full path is always available for comparison.
+const SSE_STREAM_PATHS = new Set(["/api/signals/stream", "/api/mine-signals/stream"]);
+
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (!req.path.startsWith("/api/")) return next();
+  if (SSE_STREAM_PATHS.has(req.path)) return next();
+
+  const { getRequesterId } = require("./admin-auth") as typeof import("./admin-auth");
+  const requesterId = getRequesterId(req);
+  if (!requesterId) {
+    return res.status(401).json({ message: "Доступ только через Telegram." });
+  }
+  return next();
+});
+
 export function log(message: string, source = "express") {
   const formattedTime = new Date().toLocaleTimeString("ru-RU", {
     hour: "2-digit",

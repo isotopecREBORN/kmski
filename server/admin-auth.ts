@@ -7,14 +7,6 @@ const DEFAULT_ADMIN_IDS = ["5108542147"];
 // How old initData is allowed to be before it's rejected (24 hours)
 const MAX_INIT_DATA_AGE_SECONDS = 24 * 60 * 60;
 
-function parseBoolean(value: string | undefined, fallback: boolean): boolean {
-  if (!value) return fallback;
-  const normalized = value.trim().toLowerCase();
-  if (["1", "true", "yes", "on"].includes(normalized)) return true;
-  if (["0", "false", "no", "off"].includes(normalized)) return false;
-  return fallback;
-}
-
 function parseAdminIds(): Set<string> {
   const raw = process.env.ADMIN_USER_IDS?.trim();
   if (!raw) {
@@ -115,26 +107,10 @@ export function getRequesterId(req: Request): string {
     return fromInitData;
   }
 
-  // Secondary: unsafe header fallback — only allowed when BOTH conditions hold:
-  //   1) ALLOW_UNSAFE_ID_HEADERS=true is explicitly set in the environment, AND
-  //   2) NODE_ENV is not "production" (code-level guard — env var alone is not enough).
-  // This prevents a misconfigured production deploy from re-opening header spoofing.
-  const isProduction = String(process.env.NODE_ENV ?? "").trim() === "production";
-  const allowUnsafeHeaderFallback =
-    !isProduction &&
-    parseBoolean(process.env.ALLOW_UNSAFE_ID_HEADERS, false);
-  if (allowUnsafeHeaderFallback) {
-    const fromHeader =
-      req.header("x-user-id") ??
-      req.header("x-telegram-id") ??
-      req.header("x-admin-user-id");
-    if (fromHeader) {
-      return String(fromHeader).trim();
-    }
-  }
-
-  // NOTE: userId query-parameter fallback was removed — it allowed anyone to
-  // impersonate arbitrary users by passing ?userId=<telegramId> in the URL.
+  // NOTE: unsafe header fallback (x-user-id / x-telegram-id) and the
+  // ?userId= query-parameter fallback have been permanently removed.
+  // Identity is derived solely from the cryptographically signed
+  // x-telegram-init-data header — no other vector is accepted.
 
   return "";
 }

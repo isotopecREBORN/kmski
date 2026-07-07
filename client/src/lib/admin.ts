@@ -22,18 +22,6 @@ declare global {
 const ADMIN_IDS = new Set(["5108542147"]);
 let webAppReadyCalled = false;
 
-function readStorage(key: string): string {
-  if (typeof window === "undefined") return "";
-
-  const fromLocal = window.localStorage.getItem(key);
-  if (fromLocal && fromLocal.trim()) {
-    return fromLocal.trim();
-  }
-
-  const fromSession = window.sessionStorage.getItem(key);
-  return fromSession ? fromSession.trim() : "";
-}
-
 function parseTelegramUserIdFromInitData(initData: string): string {
   const raw = String(initData ?? "").trim();
   if (!raw) return "";
@@ -57,15 +45,6 @@ function getTelegramWebApp() {
     webAppReadyCalled = true;
   }
   return tg;
-}
-
-function writeStorage(key: string, value: string): void {
-  if (typeof window === "undefined") return;
-  const normalized = String(value).trim();
-  if (!normalized) return;
-
-  window.localStorage.setItem(key, normalized);
-  window.sessionStorage.setItem(key, normalized);
 }
 
 export function getTelegramWebAppUser(): {
@@ -92,34 +71,45 @@ export function getTelegramWebAppInitData(): string {
 }
 
 export function setCurrentUserId(userId: string): void {
-  writeStorage("telegram_user_id", userId);
-  writeStorage("current_user_id", userId);
+  if (typeof window === "undefined") return;
+  const normalized = String(userId).trim();
+  if (!normalized) return;
+  window.localStorage.setItem("telegram_user_id", normalized);
+  window.sessionStorage.setItem("telegram_user_id", normalized);
 }
 
 export function setLastUid(uid: string): void {
-  writeStorage("last_uid", uid);
+  if (typeof window === "undefined") return;
+  const normalized = String(uid).trim();
+  if (!normalized) return;
+  window.localStorage.setItem("last_uid", normalized);
+  window.sessionStorage.setItem("last_uid", normalized);
 }
 
 export function getLastUid(): string {
-  return readStorage("last_uid");
+  if (typeof window === "undefined") return "";
+  const fromLocal = window.localStorage.getItem("last_uid");
+  if (fromLocal?.trim()) return fromLocal.trim();
+  const fromSession = window.sessionStorage.getItem("last_uid");
+  return fromSession ? fromSession.trim() : "";
 }
 
+/**
+ * Returns the current user's Telegram ID — ONLY from the live Telegram WebApp context.
+ * Deliberately does NOT fall back to localStorage/sessionStorage so that a stale
+ * cached ID cannot be used outside of Telegram to impersonate a real user.
+ */
 export function getCurrentUserId(): string {
   const tgUser = getTelegramWebAppUser();
-  if (tgUser?.id) {
-    setCurrentUserId(tgUser.id);
-    return tgUser.id;
-  }
+  if (tgUser?.id) return tgUser.id;
 
   const initDataId = parseTelegramUserIdFromInitData(getTelegramWebAppInitData());
-  if (initDataId) {
-    setCurrentUserId(initDataId);
-    return initDataId;
-  }
+  if (initDataId) return initDataId;
 
-  const fromSession = readStorage("telegram_user_id") || readStorage("current_user_id");
-
-  return String(fromSession).trim();
+  // No Telegram context — return empty. The TelegramGate component prevents
+  // the app from rendering at all in this state, so callers should never
+  // reach this point in production.
+  return "";
 }
 
 export function bootstrapTelegramIdentity(): string {
@@ -135,26 +125,21 @@ export function isAdminUser(userId: string): boolean {
   return ADMIN_IDS.has(String(userId).trim());
 }
 
+/**
+ * Returns only the cryptographically signed x-telegram-init-data header.
+ * The x-user-id / x-telegram-id fallback headers are intentionally omitted —
+ * the server validates identity solely through the signed initData.
+ */
 export function getAdminHeaders(): HeadersInit {
   const initData = getTelegramWebAppInitData();
-  const initDataId = parseTelegramUserIdFromInitData(initData);
-  const fallbackUserId = readStorage("telegram_user_id") || readStorage("current_user_id");
-  const userId = initDataId || getTelegramWebAppUser()?.id || fallbackUserId || "";
-  return {
-    ...(userId ? { "x-user-id": userId, "x-telegram-id": userId } : {}),
-    ...(initData ? { "x-telegram-init-data": initData } : {}),
-  };
+  return initData ? { "x-telegram-init-data": initData } : {};
 }
 
+/**
+ * Returns the path unchanged — the old ?userId= query-param approach was removed
+ * because the server no longer accepts userId via URL parameters (security fix).
+ * EventSource connections to SSE streams use this and authenticate via the gate layer.
+ */
 export function buildUserScopedUrl(path: string): string {
-  if (typeof window === "undefined") return path;
-
-  const url = new URL(path, window.location.origin);
-  const userId = getCurrentUserId();
-
-  if (userId) {
-    url.searchParams.set("userId", userId);
-  }
-
-  return url.toString();
+  return path;
 }

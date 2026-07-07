@@ -31,6 +31,7 @@ import Game from "@/pages/Game";
 import { useEffect } from "react";
 import { bootstrapTelegramIdentity } from "@/lib/admin";
 import { LanguageProvider } from "@/lib/i18n";
+import { TelegramGate } from "@/components/TelegramGate";
 
 function Router() {
   const [location] = useLocation();
@@ -77,7 +78,9 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Toaster />
-        <Router />
+        <TelegramGate>
+          <Router />
+        </TelegramGate>
       </TooltipProvider>
     </QueryClientProvider>
   );
