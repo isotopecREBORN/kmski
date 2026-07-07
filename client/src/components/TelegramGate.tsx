@@ -31,21 +31,24 @@ export function TelegramGate({ children }: { children: ReactNode }) {
 
           <div className="space-y-2">
             <h1 className="font-display text-2xl font-black uppercase tracking-[0.08em] text-white">
-              Только в Telegram
+              Telegram Only
             </h1>
             <p className="text-sm leading-6 text-muted-foreground">
-              Этот сервис доступен только через Telegram Mini App.
+              This service is only available inside the Telegram app.
             </p>
             <p className="text-xs text-muted-foreground/50">
-              This service is only available inside the Telegram app.
+              Этот сервис доступен только через Telegram Mini App.
             </p>
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-card/60 px-4 py-3 text-left w-full">
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
-              Как открыть
+              How to open
             </p>
             <p className="mt-1 text-sm text-white">
+              Find the bot in Telegram and open the app through the bot menu.
+            </p>
+            <p className="mt-1 text-[11px] text-muted-foreground/60">
               Найдите бота в Telegram и откройте приложение через меню бота.
             </p>
           </div>
