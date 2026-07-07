@@ -1,0 +1,22 @@
+
+> rest-express@1.0.0 dev
+> tsx server/index.ts
+
+[1G[0K06:41:31 [REGISTRATION-BOT] Registration bot polling started
+06:41:31 [BOT] TELEGRAM_GATEWAY_BOT_TOKEN не задан, polling бота пропущен
+06:41:31 [STARTUP] Режим вёрстки: живой поток сигналов из Telegram не запускается. API и UI работают. Включить: ENABLE_TELEGRAM_SIGNAL_INGEST=1
+06:41:33 [EXPRESS] Сервер запущен на порту 5000
+06:41:33 [STARTUP] Локальный адрес: http://localhost:5000
+06:41:33 [STARTUP] PUBLIC_BASE_URL (если задан): https://app.kamski.pro
+
+==============================================================
+06:41:34 [STARTUP] Ссылка для Telegram Mini App (HTTPS) — вставь в @BotFather:
+06:41:34 [STARTUP]   Menu Button / Web App URL; при необходимости задай домен через /setdomain
+06:41:34 [STARTUP]   https://silver-vans-return.loca.lt
+06:41:34 [STARTUP]   Если в Telegram пустой экран: один раз открой эту ссылку в браузере и подтверди запрос туннеля (loca.lt).
+06:41:34 [STARTUP]   В .env указан PUBLIC_BASE_URL=https://app.kamski.pro — для теста из Telegram используй URL выше.
+==============================================================
+
+Browserslist: browsers data (caniuse-lite) is 9 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
