@@ -4,7 +4,10 @@ export type AppLanguage = "en" | "ru";
 
 const LANGUAGE_STORAGE_KEY = "app_language";
 
-type TranslationValue = string | Record<string, TranslationValue>;
+interface TranslationRecord {
+  [key: string]: TranslationValue;
+}
+type TranslationValue = string | TranslationRecord;
 
 const translations = {
   en: {
@@ -372,6 +375,7 @@ const translations = {
       availableToWithdraw: "Available to withdraw",
       sending: "Sending...",
       withdrawAction: "Withdraw to trading account",
+      withdrawalFailed: "Failed to create withdrawal request",
       catalogTitle: "Market catalog",
       positions: "positions",
       ownedTitle: "Your items",
@@ -878,6 +882,7 @@ const translations = {
       availableToWithdraw: "Доступно для вывода",
       sending: "Отправка...",
       withdrawAction: "Вывести на торговый счет",
+      withdrawalFailed: "Не удалось создать заявку на вывод",
       catalogTitle: "Каталог маркета",
       positions: "позиций",
       ownedTitle: "Ваши приобретения",

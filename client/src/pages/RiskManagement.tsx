@@ -17,18 +17,18 @@ import {
 import type { ComponentType } from "react";
 
 type RiskLevel = {
-  level: string;
+  level: number;
   percentLabel: string;
   percentValue: number;
 };
 
 const levels: RiskLevel[] = [
-  { level: "1 ступень", percentLabel: "1%", percentValue: 1 },
-  { level: "2 ступень", percentLabel: "1.5%", percentValue: 1.5 },
-  { level: "3 ступень", percentLabel: "3.5%", percentValue: 3.5 },
-  { level: "4 ступень", percentLabel: "8%", percentValue: 8 },
-  { level: "5 ступень", percentLabel: "20%", percentValue: 20 },
-  { level: "6 ступень", percentLabel: "60%", percentValue: 60 },
+  { level: 1, percentLabel: "1%", percentValue: 1 },
+  { level: 2, percentLabel: "1.5%", percentValue: 1.5 },
+  { level: 3, percentLabel: "3.5%", percentValue: 3.5 },
+  { level: 4, percentLabel: "8%", percentValue: 8 },
+  { level: 5, percentLabel: "20%", percentValue: 20 },
+  { level: 6, percentLabel: "60%", percentValue: 60 },
 ];
 
 const quickAmounts = [100, 500, 1000];
@@ -142,7 +142,7 @@ export default function RiskManagement() {
           <div className="mt-2 space-y-2">
             {calculatedRows.map((row) => (
               <div key={row.level} className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,0.7fr)_minmax(0,1fr)] gap-2 text-left text-[13px] sm:text-sm">
-                <span className="text-rose-300">{row.level}</span>
+                <span className="text-rose-300">{t("riskManagement.level")} {row.level}</span>
                 <span className="text-white">{row.percentLabel}</span>
                 <span className="text-right font-semibold text-emerald-400">{formatCurrency(row.amount)}</span>
               </div>

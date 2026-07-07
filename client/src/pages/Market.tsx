@@ -29,17 +29,11 @@ const appear = {
   show: { opacity: 1, y: 0 },
 };
 
-function getMarketTypeLabel(type: "balance" | "perk" | "cosmetic"): string {
-  if (type === "balance") return "Баланс";
-  if (type === "perk") return "Привилегия";
-  return "Косметика";
-}
-
-function getBadgeLabel(badge?: string): string {
+function getBadgeLabel(badge: string | undefined, t: (key: string) => string): string {
   if (!badge) return "";
-  if (badge === "VIP") return "ВИП";
-  if (badge === "PRO") return "ПРО";
-  if (badge === "NEON") return "НЕОН";
+  if (badge === "VIP") return t("market.vip");
+  if (badge === "PRO") return t("market.pro");
+  if (badge === "NEON") return t("market.neon");
   return badge;
 }
 
@@ -111,12 +105,12 @@ export default function Market() {
       });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(payload.message || "Не удалось создать заявку на вывод");
+        throw new Error(payload.message || t("market.withdrawalFailed"));
       }
       setWithdrawNotice({ type: "success", text: t("market.withdrawalCreated") });
       await rewards.refetch();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Не удалось создать заявку на вывод";
+      const message = err instanceof Error ? err.message : t("market.withdrawalFailed");
       setWithdrawNotice({ type: "error", text: message });
     } finally {
       setWithdrawPending(false);
@@ -137,7 +131,6 @@ export default function Market() {
       <div className="page-fade-in relative flex min-h-screen flex-col overflow-x-hidden overflow-y-auto custom-scrollbar px-4 pb-[calc(84px+env(safe-area-inset-bottom))] pt-7 sm:px-6">
         <motion.header initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1 text-left">
-            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-primary">Неоновый маркет</p>
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-primary">{t("market.kicker")}</p>
             <h1 className="mt-2 inline-flex flex-wrap items-center gap-2 font-display text-[1.8rem] font-black uppercase tracking-[0.08em] text-white sm:text-[2rem]">
               <Store className="h-6 w-6 text-primary" />
@@ -321,7 +314,7 @@ export default function Market() {
                     </div>
                     {item.badge ? (
                       <span className="rounded-full border border-primary/40 bg-primary/12 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-primary">
-                        {getBadgeLabel(item.badge)}
+                        {getBadgeLabel(item.badge, t)}
                       </span>
                     ) : null}
                   </div>

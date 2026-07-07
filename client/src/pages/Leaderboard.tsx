@@ -1,8 +1,9 @@
-﻿import { useLocation } from "wouter";
+import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Layout } from "@/components/Layout";
 import { api } from "@shared/routes";
 import { ArrowLeft, ChevronRight, Medal, UserRound, Wallet } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 
 type LeaderboardRow = {
   rank: number;
@@ -22,13 +23,14 @@ type LeaderboardResponse = {
 async function fetchLeaderboard(): Promise<LeaderboardResponse> {
   const res = await fetch(api.leaderboard.list.path);
   if (!res.ok) {
-    throw new Error("Не удалось загрузить рейтинг");
+    throw new Error("Failed to load leaderboard");
   }
   return res.json();
 }
 
 export default function Leaderboard() {
   const [, setLocation] = useLocation();
+  const { t } = useI18n();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: [api.leaderboard.list.path],
     queryFn: fetchLeaderboard,
@@ -47,28 +49,28 @@ export default function Leaderboard() {
             <ArrowLeft className="h-4 w-4" />
           </button>
           <h1 className="font-display text-[1.7rem] font-black uppercase tracking-[0.08em] text-white">
-            Лучшие трейдеры
+            {t("leaderboard.title")}
           </h1>
         </header>
 
         <section className="glass-panel rounded-2xl border border-primary/20 p-4 text-left">
           <p className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
-            Обновление ежедневно в 00:00 (Москва)
+            {t("leaderboard.updateDaily")}
           </p>
           <p className="mt-2 text-sm text-white">
-            Дата рейтинга: <span className="font-bold text-primary">{data?.dateKey ?? "-"}</span>
+            {t("leaderboard.date")}: <span className="font-bold text-primary">{data?.dateKey ?? "-"}</span>
           </p>
           <p className="mt-1 text-sm text-white">
-            Участников: <span className="font-bold">{data?.totalUsers ?? 0}</span>
+            {t("leaderboard.participants")}: <span className="font-bold">{data?.totalUsers ?? 0}</span>
           </p>
         </section>
 
-        {isLoading && <p className="mt-6 text-sm text-muted-foreground">Загрузка рейтинга...</p>}
+        {isLoading && <p className="mt-6 text-sm text-muted-foreground">{t("leaderboard.loading")}</p>}
         {isError && (
           <div className="mt-6">
-            <p className="text-sm text-rose-300">Ошибка загрузки рейтинга.</p>
+            <p className="text-sm text-rose-300">{t("leaderboard.errorTitle")}</p>
             <button onClick={() => refetch()} className="mt-2 rounded-xl border border-primary/30 px-3 py-2 text-xs font-bold text-primary">
-              Повторить
+              {t("common.retry")}
             </button>
           </div>
         )}
@@ -98,7 +100,7 @@ export default function Leaderboard() {
                   ${user.balance.toFixed(2)}
                 </p>
                 <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-                  {user.verificationStatus === "verified" ? "Verified" : "Unverified"}
+                  {user.verificationStatus === "verified" ? t("leaderboard.verified") : t("leaderboard.unverified")}
                 </p>
               </div>
 
@@ -110,5 +112,3 @@ export default function Leaderboard() {
     </Layout>
   );
 }
-
-
